@@ -34,7 +34,7 @@ Three publicly readable sample pages captured through Bookhopper were compared a
 
 ### Rejected public INT8 artifact
 
-The separately published PlaMo INT8/FP16 hybrid artifacts were also evaluated as a reference point. They were not adopted because the quantized layout model degraded Bookhopper fixture text, and quantized recognition produced a severe numeric hallucination (`02` became a long zero run) in the dense table fixture. Their full-pipeline average bagF1 was 0.9803 versus 0.9969 for FP32, with especially large regressions on the small synthetic vertical/horizontal fixtures.
+The separately published PlaMo INT8/FP16 hybrid artifacts were also evaluated as a reference point. They were not adopted because the quantized layout model degraded Bookhopper fixture text, and quantized recognition produced a severe numeric hallucination (`02` became a long zero run) in the dense table fixture. Their full-pipeline average bagF1 was 0.9803 versus 0.9969 for FP32, with especially large regressions on the small synthetic vertical/horizontal fixtures. A follow-up mixed run used the INT8 layout artifact with the FP16-storage recognition models from this repository and still regressed to average bagF1 0.9805 (`tategaki` 0.9560, `yokogaki` 0.9606, dense table 0.9743), so the layout artifact alone is also outside Bookhopper's accuracy gate.
 
 ## Speed and memory notes
 
@@ -47,7 +47,7 @@ A real-Chrome Bookhopper check on 2026-12-17 used a clean public Kindle sample c
 | FP32 | 78,089,518 | about 416 MB | 11.3 s |
 | FP16-storage | 40,806,756 | about 381 MB | 10.0 s |
 
-This is a single directional measurement, not a benchmark. It confirms the expected limitation: because the casts produce float32 tensors for inference, RAM reduction is much smaller than the 48% download reduction for the same two models. Closing the OCR recogniser did not return the WASM high-water memory to the renderer process during the measurement. `enableCpuMemArena` and `enableMemPattern` did not materially reduce the peak in the same harness.
+This is a single directional measurement, not a benchmark. It confirms the expected limitation: because the casts produce float32 tensors for inference, RAM reduction is much smaller than the 48% download reduction for the same two models. Closing the ONNX sessions alone did not return the WASM high-water memory to the renderer process during the measurement. Bookhopper therefore now isolates the recogniser in a dedicated Web Worker and terminates that worker after OCR. In a same-day Chrome check with a crop fixture, extension-renderer RSS rose from 172 MB to a 564 MB peak during OCR, then fell to 206 MB five seconds after close and 197 MB after thirty seconds. `enableCpuMemArena` and `enableMemPattern` did not materially reduce the peak in the same harness.
 
 ## Rejected alternatives and limitations
 
