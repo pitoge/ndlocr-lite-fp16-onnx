@@ -38,7 +38,16 @@ The separately published PlaMo INT8/FP16 hybrid artifacts were also evaluated as
 
 ## Speed and memory notes
 
-FP16-storage conversion is primarily a download/cache-size optimization. In the Node harness, per-image runtime remained in the same several-second range as FP32; it should not be presented as a speed optimization. Because the casts produce float32 tensors for inference, runtime RAM reduction is expected to be limited and must be measured separately in the target browser. IndexedDB/cache and network download size are reduced by 47.3%.
+FP16-storage conversion is primarily a download/cache-size optimization. In the Node harness, per-image runtime remained in the same several-second range as FP32; it should not be presented as a speed optimization. IndexedDB/cache and network download size are reduced by 47.3%.
+
+A real-Chrome Bookhopper check on 2026-12-17 used a clean public Kindle sample copyright crop and a fresh dedicated browser profile. Both variants produced the same manually correct text. Only the layout and 50-character recognition models were needed because Bookhopper safely split the long clean digital line at a whitespace valley. The memory rows below are warm-cache measurements so network download buffering did not distort them:
+
+| Variant | Model bytes if downloaded | Renderer RSS increase at peak | Elapsed |
+| --- | ---: | ---: | ---: |
+| FP32 | 78,089,518 | about 416 MB | 11.3 s |
+| FP16-storage | 40,806,756 | about 381 MB | 10.0 s |
+
+This is a single directional measurement, not a benchmark. It confirms the expected limitation: because the casts produce float32 tensors for inference, RAM reduction is much smaller than the 48% download reduction for the same two models. Closing the OCR recogniser did not return the WASM high-water memory to the renderer process during the measurement. `enableCpuMemArena` and `enableMemPattern` did not materially reduce the peak in the same harness.
 
 ## Rejected alternatives and limitations
 
